@@ -689,6 +689,16 @@ footer{background:none!important;padding:150px 0 64px!important;overflow:visible
   .intro-core,.intro-bang{animation:none;opacity:0}
   .intro-content{animation:none;opacity:1}
 }
+/* intro without animation */
+.intro-bang,.intro-core{display:none!important}
+.intro-content{animation:none!important;opacity:1!important}
+/* accented capitals drawn with Retro Floral's own marks */
+.sr-ac{position:relative;display:inline-block}
+.sr-ac i{position:absolute;left:50%;font-style:normal;line-height:1;font-family:"Retro Floral";pointer-events:none}
+.sr-ac i.a{top:-.30em;transform:translateX(-50%) scaleX(-1);font-size:.75em}
+.sr-ac i.t{top:-.42em;transform:translateX(-50%) scale(.75,.6)}
+.sr-inv{display:inline-block;transform:rotate(180deg)}
+.sr-nw{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1128,7 +1138,7 @@ footer{background:none!important;padding:150px 0 64px!important;overflow:visible
 (function(){
   /* ---- set this to your Skool invite link ---- */
   var JOIN_URL = "https://www.skool.com/space-rounds-5050/about";
-  var SCHOLARSHIP_URL = "";
+  var SCHOLARSHIP_URL = "https://forms.gle/ByUSFr5pSTnKm9aTA";
   /* paste each profile link here when it exists */
   var SOCIAL = { skool:"https://www.skool.com/space-rounds-5050/about", linkedin:"https://www.linkedin.com/company/spacerounds", instagram:"https://www.instagram.com/space.rounds" };
   document.querySelectorAll('.js-social').forEach(function(a){
@@ -1514,6 +1524,29 @@ footer{background:none!important;padding:150px 0 64px!important;overflow:visible
   var curLang = 'en';
   function t(k){ return (I18N[curLang] && I18N[curLang][k]) || I18N.en[k] || ''; }
 
+
+  /* ---- accents for Retro Floral titles ---- */
+  function srAccents(root){
+    var MAP={'á':'a','é':'e','í':'i','ó':'o','ú':'u','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','ñ':'n','Ñ':'N'};
+    var RX=/[áéíóúÁÉÍÓÚñѿ¡]/;
+    var w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=w.nextNode())){ if(RX.test(n.nodeValue)&&n.parentNode&&!n.parentNode.closest('.sr-ac,script,style,textarea,input')){
+      var ff=getComputedStyle(n.parentNode).fontFamily||''; if(ff.indexOf('Retro Floral')===0||ff.indexOf('"Retro Floral"')===0) nodes.push(n);} }
+    nodes.forEach(function(tn){
+      var frag=document.createDocumentFragment();
+      tn.nodeValue.split(/(\s+)/).forEach(function(word){
+        if(!RX.test(word)){ frag.appendChild(document.createTextNode(word)); return; }
+        var wrap=document.createElement('span'); wrap.className='sr-nw';
+        for(var i=0;i<word.length;i++){ var c=word[i];
+          if(MAP[c]){ var sp=document.createElement('span'); sp.className='sr-ac'; sp.appendChild(document.createTextNode(MAP[c]));
+            var m=document.createElement('i'); var til=(c==='ñ'||c==='Ñ'); m.className=til?'t':'a'; m.textContent=til?'~':'`'; m.setAttribute('aria-hidden','true'); sp.appendChild(m); wrap.appendChild(sp); }
+          else if(c==='¿'||c==='¡'){ var v=document.createElement('span'); v.className='sr-inv'; v.textContent=(c==='¿'?'?':'!'); wrap.appendChild(v); }
+          else wrap.appendChild(document.createTextNode(c)); }
+        frag.appendChild(wrap);
+      });
+      tn.parentNode.replaceChild(frag,tn);
+    });
+  }
   function applyStaticI18n(){
     document.documentElement.setAttribute('lang', curLang);
     document.querySelectorAll('[data-i18n]').forEach(function(el){
@@ -1525,7 +1558,9 @@ footer{background:none!important;padding:150px 0 64px!important;overflow:visible
     var navEn = document.getElementById('nav-en'), navEs = document.getElementById('nav-es');
     if(navEn){ navEn.setAttribute('aria-pressed', curLang==='en'?'true':'false'); }
     if(navEs){ navEs.setAttribute('aria-pressed', curLang==='es'?'true':'false'); }
+    try{ srAccents(document.body); }catch(e){}
   }
+  try{ var srT=null; new MutationObserver(function(){ clearTimeout(srT); srT=setTimeout(function(){ try{ srAccents(document.body); }catch(e){} },60); }).observe(document.body,{childList:true,subtree:true,characterData:true}); }catch(e){}
 
   /* join buttons */
   var toast = document.getElementById('draft'), timer;
@@ -1546,7 +1581,7 @@ footer{background:none!important;padding:150px 0 64px!important;overflow:visible
   });
   document.querySelectorAll('.js-scholarship').forEach(function(a){
     a.addEventListener('click', function(e){
-      if(SCHOLARSHIP_URL){ a.setAttribute('href', SCHOLARSHIP_URL); return; }
+      if(SCHOLARSHIP_URL){ a.setAttribute('href', SCHOLARSHIP_URL); a.setAttribute('target','_blank'); a.setAttribute('rel','noopener'); return; }
       e.preventDefault();
       flash(t('draft_scholarship'));
     });
